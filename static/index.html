@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document Intelligence Service</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 60px 20px;
+            text-align: center;
+            background: #f8f9ff;
+            transition: all 0.3s;
+            cursor: pointer;
+            margin-bottom: 30px;
+        }
+        
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+        
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background: #e8ebff;
+            transform: scale(1.02);
+        }
+        
+        .upload-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+        
+        .upload-text {
+            font-size: 1.2em;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .upload-hint {
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        input[type="file"] {
+            display: none;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-top: 20px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .loading.active {
+            display: block;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .results {
+            display: none;
+            margin-top: 30px;
+        }
+        
+        .results.active {
+            display: block;
+        }
+        
+        .page-section {
+            background: #f8f9ff;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-left: 5px solid #667eea;
+        }
+        
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .page-title {
+            font-size: 1.5em;
+            color: #333;
+            font-weight: bold;
+        }
+        
+        .page-info {
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        .objects-list {
+            margin-top: 20px;
+        }
+        
+        .object-item {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid;
+        }
+        
+        .object-item.qr { border-left-color: #00ff00; }
+        .object-item.table { border-left-color: #ff0000; }
+        .object-item.stamp { border-left-color: #008cff; }
+        .object-item.signature { border-left-color: #ffff00; }
+        
+        .object-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .object-type {
+            font-weight: bold;
+            font-size: 1.1em;
+            text-transform: uppercase;
+        }
+        
+        .object-confidence {
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        .object-bbox {
+            color: #666;
+            font-size: 0.85em;
+            font-family: monospace;
+            margin-top: 5px;
+        }
+        
+        .object-data {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 5px;
+            font-size: 0.9em;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .image-preview {
+            margin-top: 20px;
+            text-align: center;
+        }
+        
+        .image-preview img {
+            max-width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .download-btn {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 10px 20px;
+            background: #28a745;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            transition: background 0.3s;
+        }
+        
+        .download-btn:hover {
+            background: #218838;
+        }
+        
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border-left: 4px solid #c33;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            opacity: 0.9;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📄 Document Intelligence Service</h1>
+            <p>Загрузите PDF или изображение для автоматического извлечения QR-кодов, таблиц, подписей и печатей</p>
+        </div>
+        
+        <div class="content">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📤</div>
+                <div class="upload-text">Перетащите файл сюда или нажмите для выбора</div>
+                <div class="upload-hint">Поддерживаются: PDF, PNG, JPG, JPEG, WEBP, TIFF</div>
+                <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg,.webp,.tiff">
+                <button class="btn" onclick="document.getElementById('fileInput').click()">Выбрать файл</button>
+            </div>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Обработка документа... Пожалуйста, подождите.</p>
+            </div>
+            
+            <div class="error" id="error" style="display: none;"></div>
+            
+            <div class="results" id="results">
+                <div class="stats" id="stats"></div>
+                <div id="pagesContainer"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const errorDiv = document.getElementById('error');
+        const pagesContainer = document.getElementById('pagesContainer');
+        const statsDiv = document.getElementById('stats');
+        
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+        
+        async function handleFile(file) {
+            // Проверка типа файла
+            const validTypes = ['application/pdf', 'image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/tiff'];
+            if (!validTypes.includes(file.type) && !file.name.toLowerCase().endsWith('.pdf')) {
+                showError('Неподдерживаемый тип файла. Используйте PDF или изображение (PNG, JPG, WEBP, TIFF)');
+                return;
+            }
+            
+            // Показываем загрузку
+            loading.classList.add('active');
+            results.classList.remove('active');
+            errorDiv.style.display = 'none';
+            
+            // Формируем запрос
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            try {
+                // Используем относительный URL, чтобы работало на любом хосте
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`Ошибка сервера: ${response.status} - ${errorText}`);
+                }
+                
+                const data = await response.json();
+                displayResults(data);
+                
+            } catch (err) {
+                showError(`Ошибка при загрузке: ${err.message}`);
+            } finally {
+                loading.classList.remove('active');
+            }
+        }
+        
+        function showError(message) {
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            loading.classList.remove('active');
+        }
+        
+        function displayResults(data) {
+            // Новый формат: {filename: {page_N: {...}}}
+            // Получаем первый файл (обычно один)
+            const filename = Object.keys(data)[0];
+            const fileData = data[filename];
+            
+            if (!fileData) {
+                showError('Неверный формат ответа от сервера');
+                return;
+            }
+            
+            // Получаем все страницы
+            const pages = Object.keys(fileData)
+                .filter(key => key.startsWith('page_'))
+                .sort((a, b) => {
+                    const numA = parseInt(a.replace('page_', ''));
+                    const numB = parseInt(b.replace('page_', ''));
+                    return numA - numB;
+                });
+            
+            // Подсчет статистики
+            let totalObjects = 0;
+            let qrCount = 0;
+            let tableCount = 0;
+            let stampCount = 0;
+            let signatureCount = 0;
+            
+            pages.forEach(pageKey => {
+                const page = fileData[pageKey];
+                if (page && page.annotations) {
+                    page.annotations.forEach(annObj => {
+                        const ann = Object.values(annObj)[0];
+                        if (ann && ann.category) {
+                            totalObjects++;
+                            const cat = ann.category.toLowerCase();
+                            if (cat === 'qr') qrCount++;
+                            else if (cat === 'table') tableCount++;
+                            else if (cat === 'stamp') stampCount++;
+                            else if (cat === 'signature') signatureCount++;
+                        }
+                    });
+                }
+            });
+            
+            statsDiv.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-value">${pages.length}</div>
+                    <div class="stat-label">Страниц</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${totalObjects}</div>
+                    <div class="stat-label">Объектов</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${qrCount}</div>
+                    <div class="stat-label">QR-кодов</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${tableCount}</div>
+                    <div class="stat-label">Таблиц</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${stampCount}</div>
+                    <div class="stat-label">Печатей</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${signatureCount}</div>
+                    <div class="stat-label">Подписей</div>
+                </div>
+            `;
+            
+            // Страницы
+            pagesContainer.innerHTML = '';
+            pages.forEach((pageKey, index) => {
+                const page = fileData[pageKey];
+                if (!page) return;
+                
+                const pageNum = parseInt(pageKey.replace('page_', ''));
+                const pageDiv = document.createElement('div');
+                pageDiv.className = 'page-section';
+                
+                let objectsHtml = '';
+                const annotations = page.annotations || [];
+                
+                if (annotations.length === 0) {
+                    objectsHtml = '<p style="color: #999; font-style: italic;">Объекты не найдены</p>';
+                } else {
+                    annotations.forEach(annObj => {
+                        const annKey = Object.keys(annObj)[0];
+                        const ann = annObj[annKey];
+                        if (!ann) return;
+                        
+                        const bbox = ann.bbox;
+                        const category = ann.category || 'unknown';
+                        const area = ann.area || 0;
+                        
+                        objectsHtml += `
+                            <div class="object-item ${category}">
+                                <div class="object-header">
+                                    <span class="object-type">${category.toUpperCase()}</span>
+                                    <span class="object-confidence">Площадь: ${area.toFixed(1)}</span>
+                                </div>
+                                <div class="object-bbox">
+                                    Координаты: x=${bbox.x}, y=${bbox.y}, width=${bbox.width}, height=${bbox.height}
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+                
+                const pageSize = page.page_size || {width: 0, height: 0};
+                const annotatedImage = page.annotated_image_b64 || '';
+                
+                pageDiv.innerHTML = `
+                    <div class="page-header">
+                        <div class="page-title">Страница ${pageNum}</div>
+                        <div class="page-info">${pageSize.width} × ${pageSize.height} пикселей</div>
+                    </div>
+                    <div class="objects-list">
+                        <h3>Найденные объекты (${annotations.length}):</h3>
+                        ${objectsHtml}
+                    </div>
+                    ${annotatedImage ? `
+                    <div class="image-preview">
+                        <h3>Аннотированное изображение:</h3>
+                        <img src="data:image/png;base64,${annotatedImage}" alt="Page ${pageNum}">
+                        <br>
+                        <a href="data:image/png;base64,${annotatedImage}" 
+                           download="annotated_page_${pageNum}.png" 
+                           class="download-btn">📥 Скачать изображение</a>
+                    </div>
+                    ` : ''}
+                `;
+                
+                pagesContainer.appendChild(pageDiv);
+            });
+            
+            // Сохранить JSON
+            const jsonBlob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const jsonUrl = URL.createObjectURL(jsonBlob);
+            const jsonLink = document.createElement('a');
+            jsonLink.href = jsonUrl;
+            jsonLink.download = 'results.json';
+            jsonLink.textContent = '📥 Скачать JSON результаты';
+            jsonLink.className = 'download-btn';
+            jsonLink.style.display = 'block';
+            jsonLink.style.textAlign = 'center';
+            jsonLink.style.marginTop = '20px';
+            pagesContainer.appendChild(jsonLink);
+            
+            results.classList.add('active');
+            
+            // Прокрутка к результатам
+            results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
+

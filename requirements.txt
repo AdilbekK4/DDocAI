@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+python-multipart
+pillow
+pdf2image
+pyzbar
+opencv-python
+numpy
+ultralytics
+paddleocr
+paddlepaddle
+layoutparser
+torch
+scipy
+

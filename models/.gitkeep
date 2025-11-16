@@ -1,0 +1,8 @@
+# This directory contains YOLO model weights
+# Models are not tracked in git (see .gitignore)
+# Place your trained models here:
+# - yolo_signatures.pt
+# - yolo_stamps.pt
+# - yolo_tables.pt
+# - yolo_universal.pt
+
